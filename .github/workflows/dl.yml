@@ -2,24 +2,30 @@ name: dl
 on:
   workflow_dispatch:
     inputs:
-      url:
-        description: 'download url'
+      urls:
+        description: 'urls, one per line'
         required: true
-      name:
-        description: 'file name'
+      names:
+        description: 'file names, one per line'
         required: true
-        default: 'model.safetensors'
 jobs:
   get:
     runs-on: ubuntu-latest
     steps:
-      - name: download
+      - name: fetch
+        env:
+          URLS: ${{ inputs.urls }}
+          NAMES: ${{ inputs.names }}
         run: |
-          curl -L --fail --retry 3 --retry-delay 2 -o "${{ inputs.name }}" "${{ inputs.url }}"
-          ls -lh "${{ inputs.name }}"
-          sha256sum "${{ inputs.name }}"
+          mkdir -p out
+          paste -d'|' <(printf '%s\n' "$URLS") <(printf '%s\n' "$NAMES") | while IFS='|' read -r u n; do
+            [ -z "$u" ] && continue
+            echo "== $n"
+            curl -L --fail --retry 3 --retry-delay 2 -o "out/$n" "$u"
+          done
+          ls -lh out
       - uses: actions/upload-artifact@v4
         with:
-          name: file
-          path: ${{ inputs.name }}
+          name: files
+          path: out
           retention-days: 1
