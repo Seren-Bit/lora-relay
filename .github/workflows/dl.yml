@@ -22,10 +22,17 @@ jobs:
         env:
           URLS: ${{ inputs.urls }}
           NAMES: ${{ inputs.names }}
+          CIT: ${{ secrets.CIVITAI_TOKEN }}
         run: |
           mkdir -p out
           paste -d'|' <(printf '%s\n' "$URLS") <(printf '%s\n' "$NAMES") | while IFS='|' read -r u n; do
             [ -z "$u" ] && continue
+            if [ -n "$CIT" ]; then
+              case "$u" in
+                *"?"*) u="$u&token=$CIT" ;;
+                *) u="$u?token=$CIT" ;;
+              esac
+            fi
             echo "== $n"
             curl -L --fail --retry 3 --retry-delay 2 -o "out/$n" "$u"
           done
